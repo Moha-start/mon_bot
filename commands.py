@@ -4,7 +4,6 @@ from datetime import datetime
 from telegram import Update
 from telegram.ext import ContextTypes
 import subprocess
-import sys
 
 from config import DB_PARAMS, log
 import bot_utils
@@ -181,10 +180,9 @@ async def trait_tache(texte: str):
         
     elif commande in ["/sync", "sync"]:
         await bot_utils.envoyer_message("⚙️ Lancement de la synchronisation du calendrier...")
-        # Lancement du script de synchro dans son propre dossier pour qu'il trouve son .env
         subprocess.Popen(
-            [sys.executable, "run_auto.py"],
-            cwd="/home/mohamed/calander"
+            ["/home/mohamed/calander/V2/celcat-sync", "--force"],
+            cwd="/home/mohamed/calander/V2"
         )
 
     elif commande in ["/rename", "rename", "/comment", "comment"]:
