@@ -1,21 +1,16 @@
 import psycopg2
 from psycopg2 import Error
 from datetime import datetime
-from telegram import Update
-from telegram.ext import ContextTypes
+import discord
 import subprocess
 
 from config import DB_PARAMS, log
 import bot_utils
 from database import (
     PILE, inject_in_db_tache, inject_in_db_notification,
-    done_tache, delete_tache,get_information
+    done_tache, delete_tache, get_information
 )
 import parsers
-from instagram_ai import summarize_chat, clear_memory
-
-
-
 
 
 async def fonc_add(texte: str):
@@ -202,43 +197,32 @@ async def trait_tache(texte: str):
                 conn.commit()
             conn.close()
             await bot_utils.envoyer_message(f"✅ Mise à jour effectuée sur la tâche N°{id_tache}")
-
-    elif commande in ["/igsummary", "igsummary"]:
-        await bot_utils.envoyer_message("🔄 Génération du résumé Instagram...")
-        try:
-            summary = summarize_chat()
-            await bot_utils.envoyer_message(f"🤖 Résumé Instagram :\n{summary}")
-            clear_memory()
-            await bot_utils.envoyer_message("🗑️ Mémoire IG effacée.")
-        except Exception as e:
-            await bot_utils.envoyer_message(f"❌ Erreur : {e}")
     
     elif commande in ["/help", "help"]:
         help_text = (
             "LE texte entre [] est Optionelle\n"
-            " <b>Assistant de Tâches - Guide des Commandes</b>\n\n"
-            "✨ <b>Gestion des tâches :</b>\n"
-            "• <code> /add [-flag] [nb] Titre, JJ/MM[/AAAA] [HH:mm], [Note]</code>\n"
+            "**Assistant de Tâches - Guide des Commandes**\n\n"
+            "✨ **Gestion des tâches :**\n"
+            "• `/add [-flag] [nb] Titre, JJ/MM[/AAAA] [HH:mm], [Note]`\n"
             "       -nb : de base = 30 c'est le nombre de repition\n"
             "       -h : hourly chaque heure\n"
             "       -d : daily chaque jour\n"
             "       -w : weekly chaque semaine\n"
             "       -m : monthly chaque mois\n"
-            "• <code>/list </code> : Affiche les [nb] prochaines tâches en cours.\n"
+            "• `/list` : Affiche les [nb] prochaines tâches en cours.\n"
             "       -a : renvois tous les tache existant\n"
             "       -f : renvois tous les tache fini\n"
             "       -n nb: renvois un nombre d'elemnt donner\n"
             "       -c : renvois les element avec les commantaire si possible\n"
-            "• <code>/get ID1, ID2</code> : Affiche les détails de tâches spécifiques.\n\n"
-            "⚙️ <b>Actions :</b>\n"
-            "• <code>/done ID</code> : Marquer une tâche comme terminée.\n"
-            "• <code>/delete ID</code> : Supprimer définitivement une tâche.\n"
-            "• <code>/rollback</code> : Annuler la dernière action (add, done, delete).\n"
-            "• <code>/sync</code> : Lancer la synchronisation manuelle.\n"
-            "• <code>/rename ID nouveaux nom</code> : permet de renoumer les element.\n"
-            "• <code>/comment ID nouveaux nom</code> : permet d'ajouter ou modifier les commande.\n\n"
-            "• <code>/igsummary</code> : Force la génération du résumé Instagram et vide la mémoire.\n"
-            "💡 <i>Note : Si vous ne précisez pas d'heure, 23:59 est utilisé par défaut.</i>"
+            "• `/get ID1, ID2` : Affiche les détails de tâches spécifiques.\n\n"
+            "⚙️ **Actions :**\n"
+            "• `/done ID` : Marquer une tâche comme terminée.\n"
+            "• `/delete ID` : Supprimer définitivement une tâche.\n"
+            "• `/rollback` : Annuler la dernière action (add, done, delete).\n"
+            "• `/sync` : Lancer la synchronisation manuelle.\n"
+            "• `/rename ID nouveaux nom` : permet de renoumer les element.\n"
+            "• `/comment ID nouveaux nom` : permet d'ajouter ou modifier les commande.\n\n"
+            "💡 *Note : Si vous ne précisez pas d'heure, 23:59 est utilisé par défaut.*"
         )
         await bot_utils.envoyer_message(help_text)
     
@@ -250,13 +234,9 @@ async def trait_tache(texte: str):
     else:
         await bot_utils.envoyer_message("commande inconnue. Tapez /help pour voir la liste.")
 
-async def cerveaux(update: Update, contexte: ContextTypes.DEFAULT_TYPE):
-    user_id = update.effective_chat.id
-    texte = update.message.text
+async def cerveaux(message: discord.Message):
+    texte = message.content
     log(f"📩 REÇU: {texte}")
 
-    if bot_utils.CHAT_ID != user_id:
-        bot_utils.CHAT_ID = user_id
-        log(f"✅ Correction: Réponses vers {bot_utils.CHAT_ID}")
-
-    if texte: await trait_tache(texte)
+    if texte:
+        await trait_tache(texte)

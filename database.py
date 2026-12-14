@@ -131,7 +131,7 @@ def delete_tache(id_tache: int):
 
 def get_information(ids: list[int]) -> str:
     if not ids:
-        return "⚠️ Aucun ID valide fourni. Exemple : <code>/get 1, 2</code>"
+        return "⚠️ Aucun ID valide fourni. Exemple : `/get 1, 2`"
 
     conn = None
     result_text = ""
@@ -163,12 +163,12 @@ def get_information(ids: list[int]) -> str:
             flag = row[7].upper() if row[7] else "Aucune"
 
             result_text += (
-                f"🔹 <b>Tâche N°{row[0]} : {row[2]}</b>\n"
-                f"📌 <b>Statut :</b> {statut}\n"
-                f"📅 <b>Date limite :</b> {row[6]} le {date_str}\n"
-                f"🔄 <b>Récurrence :</b> {flag}\n"
-                f"📝 <b>Note :</b> {note}\n"
-                f"🔔 <b>Rappels restants :</b> {notifs_restantes}\n\n"
+                f"🔹 **Tâche N°{row[0]} : {row[2]}**\n"
+                f"📌 **Statut :** {statut}\n"
+                f"📅 **Date limite :** {row[6]} le {date_str}\n"
+                f"🔄 **Récurrence :** {flag}\n"
+                f"📝 **Note :** {note}\n"
+                f"🔔 **Rappels restants :** {notifs_restantes}\n\n"
             )
 
         return result_text.strip()

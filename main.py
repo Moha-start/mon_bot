@@ -1,6 +1,5 @@
-import threading
-from telegram import Update
-from telegram.ext import Application, ContextTypes, MessageHandler, filters
+import discord
+from discord.ext import tasks
 from datetime import datetime
 import psycopg2
 
@@ -8,14 +7,13 @@ import config
 from config import log
 import bot_utils
 from commands import cerveaux
-from instagram_ai import lancer_bot_instagram
 
-async def post_init(application: Application):
-    bot_utils.bot_service = application.bot
-    log("✅ Bot initialisé et variable connectée !")
-    await bot_utils.envoyer_message("🟢 Bot en ligne et prêt à être utilisé !")
+intents = discord.Intents.default()
+intents.message_content = True
+client = discord.Client(intents=intents)
 
-async def verification_periodique(context: ContextTypes.DEFAULT_TYPE):
+@tasks.loop(seconds=60)
+async def verification_periodique():
     timestamp_actuel = int(datetime.now().timestamp())
     conn = None
     try:
@@ -27,26 +25,38 @@ async def verification_periodique(context: ContextTypes.DEFAULT_TYPE):
             for row in resultats:
                 notif_id = row[0]
                 message_texte = f"{row[3]} expire dans {row[4]}"
-                await context.bot.send_message(chat_id=bot_utils.CHAT_ID, text=f"⏳ RAPPEL : {message_texte}")
+                await bot_utils.envoyer_message(f"⏳ RAPPEL : {message_texte}")
                 curseur.execute("UPDATE notification SET envoye = 1 WHERE id = %s", (notif_id,))
                 conn.commit()
     except Exception as e:
         log(f"Erreur SQL : {e}")
     finally:
-        if conn: conn.close()
+        if conn:
+            conn.close()
+
+@verification_periodique.before_loop
+async def before_verification():
+    await client.wait_until_ready()
+
+@client.event
+async def on_ready():
+    bot_utils.bot_service = client
+    log(f"✅ Bot Discord connecté en tant que {client.user} !")
+    if not verification_periodique.is_running():
+        verification_periodique.start()
+    await bot_utils.envoyer_message("🟢 Bot en ligne et prêt à être utilisé !")
+
+@client.event
+async def on_message(message: discord.Message):
+    if message.author.bot:
+        return
+    if message.channel.id != config.INITIAL_CHAT_ID:
+        return
+    await cerveaux(message)
 
 def start():
-    log("Démarrage du bot...")
-    app = Application.builder().token(config.TOKEN).post_init(post_init).build()
-    app.add_handler(MessageHandler(filters.TEXT, cerveaux))
-
-    job_queue = app.job_queue
-    job_queue.run_repeating(verification_periodique, interval=60, first=10)
-
-    threading.Thread(target=lancer_bot_instagram, daemon=True).start()
-
-    log("Bot prêt ! Polling...")
-    app.run_polling(drop_pending_updates=True)
+    log("Démarrage du bot Discord...")
+    client.run(config.TOKEN)
 
 if __name__ == "__main__":
     start()

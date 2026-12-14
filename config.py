@@ -9,9 +9,9 @@ def log(*args, **kwargs):
     if LOGS_ACTIFS:
         print(*args, **kwargs)
 
-# Telegram
-TOKEN = os.getenv("TOKEN_TACHE")
-INITIAL_CHAT_ID = int(os.getenv("CHAT_ID_TACHE"))
+# Discord
+TOKEN = os.getenv("DISCORD_TOKEN")
+INITIAL_CHAT_ID = int(os.getenv("DISCORD_CHANNEL_ID", "0"))
 
 # Base de données
 DB_PARAMS = {
@@ -21,11 +21,3 @@ DB_PARAMS = {
     "host": os.getenv("DB_HOST"),
     "port": int(os.getenv("DB_PORT"))
 }
-
-# Instagram & IA
-IG_USERNAME = os.getenv("IG_USERNAME")
-IG_PASSWORD = os.getenv("IG_PASSWORD")
-TARGET_THREAD_ID = os.getenv("TARGET_THREAD_ID")
-OTHER_BOT_USERNAME = os.getenv("OTHER_BOT_USERNAME")
-MEMORY_FILE = os.getenv("MEMORY_FILE")
-AI_API_KEY = os.getenv("AI_API_KEY")
