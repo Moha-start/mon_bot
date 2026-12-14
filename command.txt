@@ -1,6 +1,6 @@
-sudo systemctl stop monbot-bot.service
-sudo systemctl restart monbot-bot.service
-sudo systemctl status monbot-bot.service
+sudo systemctl stop discord-bot.service
+sudo systemctl restart discord-bot.service
+sudo systemctl status discord-bot.service
 
 
 
