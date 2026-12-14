@@ -23,7 +23,7 @@ async fn verification_periodique() {
     let mut ticker = interval(Duration::from_secs(60));
     loop {
         ticker.tick().await;
-        let timestamp_actuel = Local::now().timestamp();
+        let timestamp_actuel = Local::now().timestamp() as i32;
 
         let client = match get_pool().get().await {
             Ok(c) => c,
@@ -43,8 +43,8 @@ async fn verification_periodique() {
             Ok(resultats) => {
                 for row in resultats {
                     let notif_id: i32 = row.get(0);
-                    let msg: String = row.get(3);
-                    let name_times: String = row.get(4);
+                    let msg: String = row.get::<_, Option<String>>(3).unwrap_or_default();
+                    let name_times: String = row.get::<_, Option<String>>(4).unwrap_or_default();
 
                     let message_texte = format!("{msg} expire dans {name_times}");
                     bot_utils::envoyer_message(&format!("⏳ RAPPEL : {message_texte}")).await;

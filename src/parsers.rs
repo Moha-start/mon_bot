@@ -50,27 +50,27 @@ pub fn get_date(texte: &str) -> Result<(NaiveDateTime, String), String> {
     Ok((date_obj, reste.to_string()))
 }
 
-pub fn naive_to_local_ts(dt: NaiveDateTime) -> i64 {
+pub fn naive_to_local_ts(dt: NaiveDateTime) -> i32 {
     Local
         .from_local_datetime(&dt)
         .earliest()
         .unwrap_or_else(|| Local.from_utc_datetime(&dt))
-        .timestamp()
+        .timestamp() as i32
 }
 
-pub fn format_ts_local(ts: i64) -> String {
-    match Local.timestamp_opt(ts, 0).single() {
+pub fn format_ts_local(ts: i32) -> String {
+    match Local.timestamp_opt(ts as i64, 0).single() {
         Some(dt) => dt.format("%d/%m/%Y %H:%M").to_string(),
         None => String::new(),
     }
 }
 
-pub fn get_days(ts: i64) -> &'static str {
+pub fn get_days(ts: i32) -> &'static str {
     const JOURS: [&str; 7] = [
         "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche",
     ];
     let dt = Local
-        .timestamp_opt(ts, 0)
+        .timestamp_opt(ts as i64, 0)
         .single()
         .unwrap_or_else(Local::now);
     let idx = dt.weekday().num_days_from_monday() as usize;
@@ -98,8 +98,8 @@ pub fn est_dans_la_tranche(dt_a_tester: NaiveDateTime) -> bool {
     }
 }
 
-pub fn clean_past_times(times: Vec<(NaiveDateTime, String)>) -> Vec<(i64, String)> {
-    let timestamp_actuel = Local::now().timestamp();
+pub fn clean_past_times(times: Vec<(NaiveDateTime, String)>) -> Vec<(i32, String)> {
+    let timestamp_actuel = Local::now().timestamp() as i32;
     let mut table = Vec::new();
     for (dt_obj, label) in times {
         let ts = naive_to_local_ts(dt_obj);
@@ -114,7 +114,7 @@ fn sub_months(dt: NaiveDateTime, months: u32) -> NaiveDateTime {
     dt.checked_sub_months(Months::new(months)).unwrap_or(dt)
 }
 
-pub fn list_time(time: NaiveDateTime) -> Vec<(i64, String)> {
+pub fn list_time(time: NaiveDateTime) -> Vec<(i32, String)> {
     let mut times: Vec<(NaiveDateTime, String)> = Vec::new();
     times.push((time, "Now".to_string()));
 
@@ -157,7 +157,7 @@ pub fn list_time(time: NaiveDateTime) -> Vec<(i64, String)> {
     clean_past_times(times)
 }
 
-pub fn list_times_flags(time: NaiveDateTime, number: i64, flag: char) -> Vec<(i64, String)> {
+pub fn list_times_flags(time: NaiveDateTime, number: i64, flag: char) -> Vec<(i32, String)> {
     let mut times: Vec<(NaiveDateTime, String)> = Vec::new();
 
     for i in 1..=10 {
@@ -305,7 +305,6 @@ pub fn get_elem_id(text: &str) -> Option<(i32, String)> {
         }
     }
 
-    // Saute le caractère séparateur (espace), comme `index += 1` en Python
     if let Some(next_ch) = trimmed[byte_idx..].chars().next() {
         byte_idx += next_ch.len_utf8();
     }

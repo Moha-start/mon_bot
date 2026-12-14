@@ -90,14 +90,16 @@ pub async fn fonc_list(texte: &str) {
                 let mut out = String::from(titre_liste);
                 for row in resultats {
                     let id: i32 = row.get(0);
-                    let titre: String = row.get(2);
-                    let date_limite: i64 = row.get(3);
+                    let titre: String = row.get::<_, Option<String>>(2).unwrap_or_default();
+                    let date_limite: i32 = row.get::<_, Option<i32>>(3).unwrap_or(0);
                     let com: Option<String> = row.get(4);
-                    let days: String = row.get(6);
+                    let days: String = row.get::<_, Option<String>>(6).unwrap_or_default();
                     let tache_flag: Option<String> = row.get(7);
 
                     let affichage_flag = match tache_flag {
-                        Some(ref f) if !f.is_empty() => format!(" 🔄 [{}]", f.to_uppercase()),
+                        Some(ref f) if !f.trim().is_empty() => {
+                            format!(" 🔄 [{}]", f.trim().to_uppercase())
+                        }
                         _ => String::new(),
                     };
 
@@ -147,7 +149,7 @@ pub async fn rollback() {
             let Ok(client) = get_pool().get().await else {
                 return;
             };
-            let now_ts = Local::now().timestamp();
+            let now_ts = Local::now().timestamp() as i32;
             let _ = client
                 .execute(
                     "UPDATE taches SET statut = 'EN_COURS' WHERE id = $1;",
@@ -173,13 +175,17 @@ pub async fn rollback() {
             let timestamp = elem
                 .get("date_limite")
                 .and_then(|v| v.as_i64())
-                .unwrap_or(0);
+                .unwrap_or(0) as i32;
             let note = elem.get("note").and_then(|v| v.as_str());
             let days = elem
                 .get("Days")
                 .and_then(|v| v.as_str())
                 .unwrap_or_default();
-            let flag_sauvegarde = elem.get("flag").and_then(|v| v.as_str());
+            let flag_sauvegarde = elem
+                .get("flag")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
 
             let Ok(client) = get_pool().get().await else {
                 return;
@@ -193,7 +199,7 @@ pub async fn rollback() {
                 .await;
 
             let date = Local
-                .timestamp_opt(timestamp, 0)
+                .timestamp_opt(timestamp as i64, 0)
                 .single()
                 .map(|dt| dt.naive_local())
                 .unwrap_or_else(|| Local::now().naive_local());
@@ -303,7 +309,7 @@ pub async fn trait_tache(texte: &str) {
                         .await
                     {
                         let ancien: String = if is_rename {
-                            res.get::<_, String>(0)
+                            res.get::<_, Option<String>>(0).unwrap_or_default()
                         } else {
                             res.get::<_, Option<String>>(1).unwrap_or_default()
                         };

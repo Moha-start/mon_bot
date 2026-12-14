@@ -89,7 +89,7 @@ impl Pile {
 
 pub async fn inject_in_db_tache(
     title: &str,
-    date_ts: i64,
+    date_ts: i32,
     commanter: &str,
     days: &str,
     flag: Option<&str>,
@@ -141,7 +141,7 @@ pub async fn inject_in_db_tache(
 }
 
 pub async fn inject_in_db_notification(
-    listetimes: &[(i64, String)],
+    listetimes: &[(i32, String)],
     tache_id: i32,
     message: &str,
 ) {
@@ -211,16 +211,21 @@ pub async fn delete_tache(id_tache: i32) {
         .await
     {
         Ok(Some(res)) => {
+            let clean_flag = res
+                .get::<_, Option<String>>(7)
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
+
             let elem = json!({
                 "commande": "delete",
                 "id": res.get::<_, i32>(0),
-                "chat_id": res.get::<_, i64>(1),
-                "titre": res.get::<_, String>(2),
-                "date_limite": res.get::<_, i64>(3),
+                "chat_id": res.get::<_, Option<i64>>(1),
+                "titre": res.get::<_, Option<String>>(2),
+                "date_limite": res.get::<_, Option<i32>>(3),
                 "note": res.get::<_, Option<String>>(4),
-                "statut": res.get::<_, String>(5),
-                "Days": res.get::<_, String>(6),
-                "flag": res.get::<_, Option<String>>(7),
+                "statut": res.get::<_, Option<String>>(5),
+                "Days": res.get::<_, Option<String>>(6),
+                "flag": clean_flag,
             });
             Pile::add(elem).await;
         }
@@ -300,11 +305,11 @@ pub async fn get_information(ids: &[i32]) -> String {
         };
 
         let id: i32 = row.get(0);
-        let titre: String = row.get(2);
-        let date_limite: i64 = row.get(3);
+        let titre: String = row.get::<_, Option<String>>(2).unwrap_or_default();
+        let date_limite: i32 = row.get::<_, Option<i32>>(3).unwrap_or(0);
         let raw_note: Option<String> = row.get(4);
-        let raw_statut: String = row.get(5);
-        let days: String = row.get(6);
+        let raw_statut: String = row.get::<_, Option<String>>(5).unwrap_or_default();
+        let days: String = row.get::<_, Option<String>>(6).unwrap_or_default();
         let raw_flag: Option<String> = row.get(7);
 
         let date_str = format_ts_local(date_limite);
@@ -318,7 +323,7 @@ pub async fn get_information(ids: &[i32]) -> String {
             "⏳ EN_COURS"
         };
         let flag = match raw_flag {
-            Some(ref f) if !f.is_empty() => f.to_uppercase(),
+            Some(ref f) if !f.trim().is_empty() => f.trim().to_uppercase(),
             _ => "Aucune".to_string(),
         };
 
